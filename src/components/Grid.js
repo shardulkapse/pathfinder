@@ -17,6 +17,11 @@ let selectStart = false;
 let selectEnd = false;
 let selectWall = false;
 let selectRemoveWall = false;
+//Pressing a cell acts at once. Releasing after the pointer has left that cell
+//finishes the action (drag); releasing without moving leaves it active until
+//the next press (two-click).
+let pressed = false;
+let dragged = false;
 let isAnimated = false;
 
 const startNodeClass = "start-node";
@@ -73,6 +78,10 @@ class TGrid extends React.Component {
         this.props.rows
       }px`;
     });
+    window.addEventListener("mouseup", this.onWindowMouseUp);
+  }
+  componentWillUnmount() {
+    window.removeEventListener("mouseup", this.onWindowMouseUp);
   }
 
   render() {
@@ -109,7 +118,8 @@ class TGrid extends React.Component {
             isVisited={this.state.grid[i][j].isVisited}
             isWall={this.state.grid[i][j].isWall}
             isShortestPath={this.state.grid[i][j].isShortestPath}
-            onMouseClick={this.onMouseClick}
+            onMouseDown={this.onNodeMouseDown}
+            onMouseUp={this.onNodeMouseUp}
             onMouseEnterAndLeave={this.onMouseEnterAndLeave}
             ref={this.nodeRefs[i][j]}
           />,
@@ -153,6 +163,40 @@ class TGrid extends React.Component {
       isShortestPath: false,
       isWall: false,
     };
+  };
+  onNodeMouseDown = (event, row, column) => {
+    if (event.button !== 0 || this.props.anim) return;
+    pressed = true;
+    dragged = false;
+    this.onMouseClick(row, column);
+  };
+  onNodeMouseUp = (row, column) => {
+    if (!pressed) return;
+    pressed = false;
+    if (!dragged) return;
+    if (selectStart || selectEnd) this.onMouseClick(row, column);
+    this.endDrag();
+  };
+  //Cells clear `pressed` first, so this only acts on releases off the grid.
+  onWindowMouseUp = () => {
+    if (!pressed) return;
+    pressed = false;
+    this.endDrag();
+  };
+  //Finishes a wall stroke, or puts back a start/end node that was not dropped
+  //on a valid cell.
+  endDrag = () => {
+    if (selectStart) {
+      selectStart = false;
+      this.changeGridStartNode(startNode.row, startNode.column);
+    } else if (selectEnd) {
+      selectEnd = false;
+      this.changeGridEndNode(endNode.row, endNode.column);
+    } else if (selectWall || selectRemoveWall) {
+      selectWall = false;
+      selectRemoveWall = false;
+      this.setGrid(this.state.grid);
+    }
   };
   onMouseClick = async (row, column) => {
     if (this.props.anim) return;
@@ -203,6 +247,7 @@ class TGrid extends React.Component {
     }
   };
   onMouseEnterAndLeave = (row, column) => {
+    if (pressed) dragged = true;
     //Just changing the class using refs.
     if (selectStart) {
       if (row !== endNode.row || column !== endNode.column) {
