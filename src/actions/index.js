@@ -47,6 +47,13 @@ export const setVisited = visited => {
   };
 };
 
+export const setOpen = open => {
+  return {
+    type: "SET_OPEN",
+    payload: open
+  };
+};
+
 export const setShortest = shortest => {
   return {
     type: "SET_SHORTEST",

@@ -8,9 +8,7 @@ import { useTransition, animated } from "react-spring";
 const AlgoInfoCard = withStyles({
   root: {
     width: "100%",
-    padding: "3%",
-    marginBottom: "2vh",
-    marginRight: "2%"
+    padding: 20
   }
 })(Card);
 
@@ -60,9 +58,12 @@ const AlgoInfo = props => {
   return transition.map(({ item, props, key }) => (
     <animated.div key={key} style={props}>
       <AlgoInfoCard>
-        <Typography variant="h4">{getTitle(item)}</Typography>
-        <br />
-        <Typography variant="body1">{getContent(item)}</Typography>
+        <Typography variant="h6" gutterBottom>
+          {getTitle(item)}
+        </Typography>
+        <Typography variant="body2" color="textSecondary">
+          {getContent(item)}
+        </Typography>
       </AlgoInfoCard>
     </animated.div>
   ));

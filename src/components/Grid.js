@@ -9,7 +9,7 @@ import prim from "../mazeGen/Prim";
 import Card from "@material-ui/core/Card";
 import { withStyles } from "@material-ui/core/styles";
 import { connect } from "react-redux";
-import { setAnimating, setVisited, setShortest } from "../actions";
+import { setAnimating, setVisited, setOpen, setShortest } from "../actions";
 
 let startNode = { row: 20, column: 4 };
 let endNode = { row: 20, column: 27 };
@@ -17,6 +17,11 @@ let selectStart = false;
 let selectEnd = false;
 let selectWall = false;
 let selectRemoveWall = false;
+//Pressing a cell acts at once. Releasing after the pointer has left that cell
+//finishes the action (drag); releasing without moving leaves it active until
+//the next press (two-click).
+let pressed = false;
+let dragged = false;
 let isAnimated = false;
 
 const startNodeClass = "start-node";
@@ -49,8 +54,7 @@ const targetIndex = (elapsed, duration, total) =>
 const GridContainer = withStyles({
   root: {
     width: "100%",
-    padding: "1vw",
-    marginRight: "1vw",
+    padding: 12,
   },
 })(Card);
 
@@ -74,14 +78,14 @@ class TGrid extends React.Component {
         this.props.rows
       }px`;
     });
+    window.addEventListener("mouseup", this.onWindowMouseUp);
+  }
+  componentWillUnmount() {
+    window.removeEventListener("mouseup", this.onWindowMouseUp);
   }
 
   render() {
-    if (isAnimated) {
-      const response = this.visualizeRealTime(startNode, endNode);
-      this.props.setVisited(response.visitedNodes.length);
-      this.props.setShortest(response.shortestPath.length);
-    }
+    if (isAnimated) this.visualizeRealTime(startNode, endNode);
     if (this.state.grid.length === 0) return <div>Loading...</div>;
     return (
       <GridContainer ref={this.gridRef}>
@@ -110,7 +114,8 @@ class TGrid extends React.Component {
             isVisited={this.state.grid[i][j].isVisited}
             isWall={this.state.grid[i][j].isWall}
             isShortestPath={this.state.grid[i][j].isShortestPath}
-            onMouseClick={this.onMouseClick}
+            onMouseDown={this.onNodeMouseDown}
+            onMouseUp={this.onNodeMouseUp}
             onMouseEnterAndLeave={this.onMouseEnterAndLeave}
             ref={this.nodeRefs[i][j]}
           />,
@@ -154,6 +159,40 @@ class TGrid extends React.Component {
       isShortestPath: false,
       isWall: false,
     };
+  };
+  onNodeMouseDown = (event, row, column) => {
+    if (event.button !== 0 || this.props.anim) return;
+    pressed = true;
+    dragged = false;
+    this.onMouseClick(row, column);
+  };
+  onNodeMouseUp = (row, column) => {
+    if (!pressed) return;
+    pressed = false;
+    if (!dragged) return;
+    if (selectStart || selectEnd) this.onMouseClick(row, column);
+    this.endDrag();
+  };
+  //Cells clear `pressed` first, so this only acts on releases off the grid.
+  onWindowMouseUp = () => {
+    if (!pressed) return;
+    pressed = false;
+    this.endDrag();
+  };
+  //Finishes a wall stroke, or puts back a start/end node that was not dropped
+  //on a valid cell.
+  endDrag = () => {
+    if (selectStart) {
+      selectStart = false;
+      this.changeGridStartNode(startNode.row, startNode.column);
+    } else if (selectEnd) {
+      selectEnd = false;
+      this.changeGridEndNode(endNode.row, endNode.column);
+    } else if (selectWall || selectRemoveWall) {
+      selectWall = false;
+      selectRemoveWall = false;
+      this.setGrid(this.state.grid);
+    }
   };
   onMouseClick = async (row, column) => {
     if (this.props.anim) return;
@@ -204,6 +243,7 @@ class TGrid extends React.Component {
     }
   };
   onMouseEnterAndLeave = (row, column) => {
+    if (pressed) dragged = true;
     //Just changing the class using refs.
     if (selectStart) {
       if (row !== endNode.row || column !== endNode.column) {
@@ -294,14 +334,6 @@ class TGrid extends React.Component {
     this.clearVisited(grid);
     const response = await this.getResponseFromAlgo(grid, startNode, endNode);
     const { visitedNodes, shortestPath } = response;
-    visitedNodes.shift();
-    shortestPath.shift();
-    shortestPath.pop();
-    if (visitedNodes.length === 0 && shortestPath.length === 0) {
-      this.props.setAnimating(false);
-      this.setGrid(grid);
-      return;
-    }
     this.animate(visitedNodes, shortestPath, grid);
   };
   getResponseFromAlgo = (grid, sn, en) => {
@@ -325,7 +357,18 @@ class TGrid extends React.Component {
       default:
         break;
     }
-    return response;
+    //The start and end are never counted or coloured, so the totals always match
+    //the cells shown on the grid.
+    const isInner = ({ row, col }) =>
+      (row !== sn.row || col !== sn.column) &&
+      (row !== en.row || col !== en.column);
+    this.props.setOpen(
+      grid.flat().filter((node) => !node.isWall && isInner(node)).length,
+    );
+    return {
+      visitedNodes: response.visitedNodes.filter(isInner),
+      shortestPath: response.shortestPath.filter(isInner),
+    };
   };
   animate = (visitedNodes, shortestPath, grid) => {
     const visitMs = durationFor(
@@ -390,16 +433,12 @@ class TGrid extends React.Component {
     );
     this.props.setVisited(visitedNodes.length);
     this.props.setShortest(shortestPath.length);
-    visitedNodes.shift();
-    shortestPath.shift();
-    shortestPath.pop();
     visitedNodes.forEach((node) => {
       this.nodeRefs[node.row][node.col].current.classList.add("visited");
     });
     shortestPath.forEach((node) => {
       this.nodeRefs[node.row][node.col].current.classList.add("shortest-path");
     });
-    return { visitedNodes, shortestPath };
   };
 
   visualizeMaze = async () => {
@@ -499,7 +538,7 @@ const mapStateToProps = (state) => {
 
 export default connect(
   mapStateToProps,
-  { setAnimating, setVisited, setShortest },
+  { setAnimating, setVisited, setOpen, setShortest },
   null,
   {
     forwardRef: true,

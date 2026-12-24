@@ -9,16 +9,16 @@ import ListItem from "@material-ui/core/ListItem";
 import MenuIcon from "@material-ui/icons/Menu";
 import Toolbar from "@material-ui/core/Toolbar";
 import Button from "@material-ui/core/Button";
-import CardContent from "@material-ui/core/CardContent";
 import Collapse from "@material-ui/core/Collapse";
 import Typography from "@material-ui/core/Typography";
 import Radio from "@material-ui/core/Radio";
 import Switch from "@material-ui/core/Switch";
+import FormControl from "@material-ui/core/FormControl";
 import FormControlLabel from "@material-ui/core/FormControlLabel";
 import FormLabel from "@material-ui/core/FormLabel";
 import RadioGroup from "@material-ui/core/RadioGroup";
 import SwipeableDrawer from "@material-ui/core/SwipeableDrawer";
-import { makeStyles, withStyles } from "@material-ui/core/styles";
+import { makeStyles } from "@material-ui/core/styles";
 import { Divider } from "@material-ui/core";
 import { connect } from "react-redux";
 import {
@@ -30,30 +30,6 @@ import {
 } from "../actions";
 
 const drawerWidth = 275;
-
-const OrangeSwitch = withStyles({
-  switchBase: {
-    color: "#FFCC80",
-    "&$checked": {
-      color: "#EF6C00",
-    },
-    "&$checked + $track": {
-      backgroundColor: "#E65100",
-    },
-  },
-  checked: {},
-  track: {},
-})(Switch);
-
-const OrangeRadio = withStyles({
-  root: {
-    color: "",
-    "&$checked": {
-      color: "#EF6C00",
-    },
-  },
-  checked: {},
-})((props) => <Radio color="default" {...props} />);
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -76,9 +52,8 @@ const useStyles = makeStyles((theme) => ({
     [theme.breakpoints.up("md")]: {
       zIndex: theme.zIndex.drawer + 1,
     },
-    border: 0,
     backgroundColor: theme.palette.background.paper,
-    boxShadow: "0 0.5rem 1rem 0 #1a1f33",
+    borderBottom: `1px solid ${theme.palette.divider}`,
   },
   menuButton: {
     marginRight: theme.spacing(2),
@@ -88,32 +63,22 @@ const useStyles = makeStyles((theme) => ({
   },
   toolbar: theme.mixins.toolbar,
   toolButton: {
-    marginRight: "1vw",
+    marginRight: theme.spacing(1),
   },
   drawerPaper: {
     //Color for actual drawer can be set here
     width: drawerWidth,
-    border: 0,
-  },
-  content: {
-    flexGrow: 1,
-    padding: theme.spacing(3),
-  },
-  card: {
-    width: "100%",
-    borderRadius: "0.5vw",
-  },
-  cardHeadText: {
-    padding: "1vh",
-    fontSize: "1rem",
+    borderRight: `1px solid ${theme.palette.divider}`,
   },
   header: {
-    paddingTop: theme.spacing(1),
-    paddingLeft: theme.spacing(1),
-    paddingBottom: theme.spacing(1),
+    padding: theme.spacing(2, 2, 1),
+  },
+  heuristic: {
+    padding: theme.spacing(1, 2, 1, 4),
   },
   titlebar: {
     display: "flex",
+    alignItems: "center",
     flexGrow: 1,
   },
 }));
@@ -155,7 +120,8 @@ function NavBar(props) {
         <ListItem>
           <FormControlLabel
             control={
-              <OrangeSwitch
+              <Switch
+                color="primary"
                 //Jump Point Search is inherently 8-directional, so the toggle
                 //has no effect while it is selected.
                 checked={algo === 2 ? true : diag}
@@ -177,7 +143,8 @@ function NavBar(props) {
         <ListItem>
           <FormControlLabel
             control={
-              <OrangeSwitch
+              <Switch
+                color="primary"
                 disabled={anim}
                 checked={animMaze}
                 onChange={() => animateMaze(!animMaze)}
@@ -188,7 +155,11 @@ function NavBar(props) {
           />
         </ListItem>
         <Divider />
-        <Typography variant="h6" className={classes.header}>
+        <Typography
+          variant="body2"
+          color="textSecondary"
+          className={classes.header}
+        >
           Algorithms
         </Typography>
         <ListItem
@@ -210,44 +181,44 @@ function NavBar(props) {
           }}
         >
           A*
-          <Collapse in={algo === 1} timeout="auto" unmountOnExit>
-            <CardContent>
-              <FormLabel>Heuristic</FormLabel>
-              <RadioGroup value={heuristic[1]} onChange={handleHeuristicChange}>
-                <FormControlLabel
-                  size="small"
-                  value="euclidean"
-                  control={<OrangeRadio />}
-                  label="Euclidean"
-                />
-                <FormControlLabel
-                  size="small"
-                  value="manhattan"
-                  control={<OrangeRadio />}
-                  label="Manhattan"
-                />
-                <FormControlLabel
-                  size="small"
-                  value="chebyshev"
-                  control={<OrangeRadio />}
-                  label="Chebyshev"
-                />
-                <FormControlLabel
-                  size="small"
-                  value="octile"
-                  control={<OrangeRadio />}
-                  label="Octile"
-                />
-              </RadioGroup>
-              {diag && heuristic[1] === "manhattan" && (
-                <Typography variant="caption" color="error">
-                  Manhattan overestimates the cost of a diagonal move, so A* can
-                  return a path that is not the shortest one.
-                </Typography>
-              )}
-            </CardContent>
-          </Collapse>
         </ListItem>
+        <Collapse in={algo === 1} timeout="auto" unmountOnExit>
+          <FormControl disabled={anim} className={classes.heuristic}>
+            <FormLabel>Heuristic</FormLabel>
+            <RadioGroup value={heuristic[1]} onChange={handleHeuristicChange}>
+              <FormControlLabel
+                size="small"
+                value="euclidean"
+                control={<Radio color="primary" size="small" />}
+                label="Euclidean"
+              />
+              <FormControlLabel
+                size="small"
+                value="manhattan"
+                control={<Radio color="primary" size="small" />}
+                label="Manhattan"
+              />
+              <FormControlLabel
+                size="small"
+                value="chebyshev"
+                control={<Radio color="primary" size="small" />}
+                label="Chebyshev"
+              />
+              <FormControlLabel
+                size="small"
+                value="octile"
+                control={<Radio color="primary" size="small" />}
+                label="Octile"
+              />
+            </RadioGroup>
+            {diag && heuristic[1] === "manhattan" && (
+              <Typography variant="caption" color="error">
+                Manhattan overestimates the cost of a diagonal move, so A* can
+                return a path that is not the shortest one.
+              </Typography>
+            )}
+          </FormControl>
+        </Collapse>
         <ListItem
           button
           selected={algo === 2}
@@ -259,7 +230,11 @@ function NavBar(props) {
           Jump Point Search
         </ListItem>
         <Divider />
-        <Typography variant="h6" className={classes.header}>
+        <Typography
+          variant="body2"
+          color="textSecondary"
+          className={classes.header}
+        >
           Mazes
         </Typography>
         <ListItem
@@ -299,7 +274,12 @@ function NavBar(props) {
   return (
     <div className={classes.root}>
       <CssBaseline />
-      <AppBar position="fixed" className={classes.appBar}>
+      <AppBar
+        position="fixed"
+        color="inherit"
+        elevation={0}
+        className={classes.appBar}
+      >
         <Toolbar>
           <div className={classes.titlebar}>
             <IconButton
@@ -316,7 +296,8 @@ function NavBar(props) {
             </Typography>
             <Button
               className={classes.toolButton}
-              variant="text"
+              variant="contained"
+              color="primary"
               disableElevation
               onClick={() => props.visualize()}
               disabled={anim}
@@ -349,7 +330,7 @@ function NavBar(props) {
       </AppBar>
       <nav className={classes.drawer}>
         {/* The implementation can be swapped with js to avoid SEO duplication of links. */}
-        <Hidden smUp implementation="css">
+        <Hidden mdUp implementation="css">
           <SwipeableDrawer
             container={container}
             variant="temporary"

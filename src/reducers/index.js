@@ -40,6 +40,12 @@ const visitedReducer = (visited = 0, action) => {
   }
 };
 
+//Cells a search could visit: everything except walls, the start and the end.
+const openReducer = (open = 0, action) => {
+  if (action.type === "SET_OPEN") return action.payload;
+  return open;
+};
+
 const shortestReducer = (shortest = 0, action) => {
   switch (action.type) {
     case "SET_SHORTEST":
@@ -57,5 +63,6 @@ export default combineReducers({
   animMaze: animMazeReducer,
   anim: animatingReducer,
   visited: visitedReducer,
+  open: openReducer,
   shortest: shortestReducer
 });
