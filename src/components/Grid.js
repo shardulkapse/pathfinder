@@ -9,7 +9,7 @@ import prim from "../mazeGen/Prim";
 import Card from "@material-ui/core/Card";
 import { withStyles } from "@material-ui/core/styles";
 import { connect } from "react-redux";
-import { setAnimating, setVisited, setShortest } from "../actions";
+import { setAnimating, setVisited, setOpen, setShortest } from "../actions";
 
 let startNode = { row: 20, column: 4 };
 let endNode = { row: 20, column: 27 };
@@ -85,11 +85,7 @@ class TGrid extends React.Component {
   }
 
   render() {
-    if (isAnimated) {
-      const response = this.visualizeRealTime(startNode, endNode);
-      this.props.setVisited(response.visitedNodes.length);
-      this.props.setShortest(response.shortestPath.length);
-    }
+    if (isAnimated) this.visualizeRealTime(startNode, endNode);
     if (this.state.grid.length === 0) return <div>Loading...</div>;
     return (
       <GridContainer ref={this.gridRef}>
@@ -338,14 +334,6 @@ class TGrid extends React.Component {
     this.clearVisited(grid);
     const response = await this.getResponseFromAlgo(grid, startNode, endNode);
     const { visitedNodes, shortestPath } = response;
-    visitedNodes.shift();
-    shortestPath.shift();
-    shortestPath.pop();
-    if (visitedNodes.length === 0 && shortestPath.length === 0) {
-      this.props.setAnimating(false);
-      this.setGrid(grid);
-      return;
-    }
     this.animate(visitedNodes, shortestPath, grid);
   };
   getResponseFromAlgo = (grid, sn, en) => {
@@ -369,7 +357,18 @@ class TGrid extends React.Component {
       default:
         break;
     }
-    return response;
+    //The start and end are never counted or coloured, so the totals always match
+    //the cells shown on the grid.
+    const isInner = ({ row, col }) =>
+      (row !== sn.row || col !== sn.column) &&
+      (row !== en.row || col !== en.column);
+    this.props.setOpen(
+      grid.flat().filter((node) => !node.isWall && isInner(node)).length,
+    );
+    return {
+      visitedNodes: response.visitedNodes.filter(isInner),
+      shortestPath: response.shortestPath.filter(isInner),
+    };
   };
   animate = (visitedNodes, shortestPath, grid) => {
     const visitMs = durationFor(
@@ -434,16 +433,12 @@ class TGrid extends React.Component {
     );
     this.props.setVisited(visitedNodes.length);
     this.props.setShortest(shortestPath.length);
-    visitedNodes.shift();
-    shortestPath.shift();
-    shortestPath.pop();
     visitedNodes.forEach((node) => {
       this.nodeRefs[node.row][node.col].current.classList.add("visited");
     });
     shortestPath.forEach((node) => {
       this.nodeRefs[node.row][node.col].current.classList.add("shortest-path");
     });
-    return { visitedNodes, shortestPath };
   };
 
   visualizeMaze = async () => {
@@ -543,7 +538,7 @@ const mapStateToProps = (state) => {
 
 export default connect(
   mapStateToProps,
-  { setAnimating, setVisited, setShortest },
+  { setAnimating, setVisited, setOpen, setShortest },
   null,
   {
     forwardRef: true,

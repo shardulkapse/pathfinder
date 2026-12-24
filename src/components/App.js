@@ -129,10 +129,10 @@ const App = () => {
           <div className="data">
             <div className="dataContent">
               <animated.div style={trail[1]}>
-                <Visited rows={getRow()} columns={getColumn()} />
+                <Visited />
               </animated.div>
               <animated.div style={trail[2]}>
-                <ShortestPath rows={getRow()} columns={getColumn()} />
+                <ShortestPath />
               </animated.div>
             </div>
             <animated.div style={trail[3]}>

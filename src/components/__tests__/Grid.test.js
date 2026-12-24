@@ -1,13 +1,15 @@
 import React from "react";
 import { createStore } from "redux";
 import { Provider } from "react-redux";
-import { render, fireEvent, cleanup } from "@testing-library/react";
+import { render, fireEvent, cleanup, wait } from "@testing-library/react";
 import reducers from "../../reducers";
 import Grid from "../Grid";
 
 //Start/end positions live at module level in Grid.js, so they carry over
 //between tests: locate them by class instead of assuming coordinates.
 let container;
+let store;
+let grid;
 const cell = (r, c) => container.querySelectorAll("tr")[r].children[c];
 const only = (cls) => {
   const found = container.querySelectorAll(`.${cls}`);
@@ -29,9 +31,11 @@ const click = (node) => {
 };
 
 beforeEach(async () => {
+  store = createStore(reducers);
+  grid = React.createRef();
   ({ container } = render(
-    <Provider store={createStore(reducers)}>
-      <Grid rows={22} columns={30} />
+    <Provider store={store}>
+      <Grid ref={grid} rows={22} columns={30} />
     </Provider>
   ));
   await Promise.resolve();
@@ -85,6 +89,37 @@ it("ends a wall stroke released over the end node without moving it", () => {
   move(end, cell(10, 12));
   expect(only("end-node") === end).toBe(true);
   expect(container.querySelectorAll(".wall").length).toBe(1);
+});
+
+it("keeps the counts equal to the coloured cells, even mid-edit", async () => {
+  const count = (cls) => container.querySelectorAll(`.${cls}`).length;
+  const expectCountsToMatch = () => {
+    expect(store.getState().visited).toBe(count("visited"));
+    expect(store.getState().shortest).toBe(count("shortest-path"));
+  };
+  drag(only("start-node"), cell(10, 5));
+  drag(only("end-node"), cell(10, 9));
+  grid.current.visualize();
+  await wait(() => expect(count("shortest-path")).toBe(3));
+  expectCountsToMatch();
+
+  //mouse still down: nothing has re-rendered yet
+  fireEvent.mouseDown(cell(10, 7));
+  expect(count("shortest-path")).toBe(5);
+  expectCountsToMatch();
+  fireEvent.mouseUp(cell(10, 7));
+  click(cell(10, 7));
+
+  //wall the end in: the search then covers every open cell, i.e. a full bar
+  [cell(9, 9), cell(11, 9), cell(10, 8), cell(10, 10)].forEach((node) => {
+    click(node);
+    click(node);
+  });
+  const { visited, open, shortest } = store.getState();
+  expect(open).toBe(22 * 30 - 2 - 5);
+  expect(visited).toBe(open);
+  expect(shortest).toBe(0);
+  grid.current.clearGrid();
 });
 
 it("ignores the right mouse button", () => {

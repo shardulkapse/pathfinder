@@ -13,7 +13,7 @@ const VisitedCard = withStyles({
 })(Card);
 
 const Visited = props => {
-  const progress = (props.visited * 100) / (props.rows * props.columns);
+  const progress = (props.visited * 100) / (props.open || 1);
   return (
     <VisitedCard>
       <Typography variant="body2" color="textSecondary">Visited</Typography>
@@ -25,7 +25,8 @@ const Visited = props => {
 
 const mapStateToProps = state => {
   return {
-    visited: state.visited
+    visited: state.visited,
+    open: state.open
   };
 };
 

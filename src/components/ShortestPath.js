@@ -22,7 +22,7 @@ const ColorLinearProgress = withStyles({
 })(LinearProgress);
 
 const Shortest = props => {
-  const progress = (props.shortest * 100) / (props.rows * props.columns);
+  const progress = (props.shortest * 100) / (props.open || 1);
   return (
     <ShortestPathCard>
       <Typography variant="body2" color="textSecondary">
@@ -36,7 +36,8 @@ const Shortest = props => {
 
 const mapStateToProps = state => {
   return {
-    shortest: state.shortest
+    shortest: state.shortest,
+    open: state.open
   };
 };
 
