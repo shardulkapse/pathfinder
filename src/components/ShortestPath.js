@@ -8,26 +8,27 @@ import { withStyles } from "@material-ui/core/styles";
 const ShortestPathCard = withStyles({
   root: {
     width: "100%",
-    padding: "3%",
-    marginBottom: "2vh"
+    padding: 20
   }
 })(Card);
 
 const ColorLinearProgress = withStyles({
   colorPrimary: {
-    backgroundColor: "orange"
+    backgroundColor: "rgba(217, 143, 58, 0.25)"
   },
   barColorPrimary: {
-    backgroundColor: "white"
+    backgroundColor: "var(--shortest)"
   }
 })(LinearProgress);
 
 const Shortest = props => {
   const progress = (props.shortest * 100) / (props.rows * props.columns);
   return (
-    <ShortestPathCard className="shortestPathCard">
-      <Typography variant="h6">Shortest Path</Typography>
-      <Typography variant="h3">{props.shortest}</Typography>
+    <ShortestPathCard>
+      <Typography variant="body2" color="textSecondary">
+        Shortest path
+      </Typography>
+      <Typography variant="h4" gutterBottom>{props.shortest}</Typography>
       <ColorLinearProgress variant="determinate" value={progress} />
     </ShortestPathCard>
   );

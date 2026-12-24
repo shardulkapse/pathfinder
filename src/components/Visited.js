@@ -8,8 +8,7 @@ import { withStyles } from "@material-ui/core/styles";
 const VisitedCard = withStyles({
   root: {
     width: "100%",
-    padding: "3%",
-    marginBottom: "2vh"
+    padding: 20
   }
 })(Card);
 
@@ -17,8 +16,8 @@ const Visited = props => {
   const progress = (props.visited * 100) / (props.rows * props.columns);
   return (
     <VisitedCard>
-      <Typography variant="h6">Visited</Typography>
-      <Typography variant="h3">{props.visited}</Typography>
+      <Typography variant="body2" color="textSecondary">Visited</Typography>
+      <Typography variant="h4" gutterBottom>{props.visited}</Typography>
       <LinearProgress variant="determinate" value={progress} />
     </VisitedCard>
   );

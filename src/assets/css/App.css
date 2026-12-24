@@ -1,15 +1,16 @@
 :root {
-  box-sizing: border-box;
-  --visited: #756bb1;
-  --transition: #bcbddc;
-  --shortest: #efedf5;
+  --line: rgba(255, 255, 255, 0.04);
+  --open: #0b111e;
+  --wall: #566785;
+  --visited: #143a7a;
+  --transition: #5b80c4;
+  --shortest: #d98f3a;
+  --start: #3fae6a;
+  --end: #d0475f;
 }
-.grid-container {
-  padding: 1vw;
-  margin-right: 1vw;
-  border-radius: 1vw;
-  box-shadow: 0.1px 0.1px 5px black;
-  width: 100%;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #26324a transparent;
 }
 .grid {
   border-collapse: collapse;
@@ -17,14 +18,9 @@
   height: 100%;
 }
 .grid td {
-  border: 0.1px solid rgba(7, 7, 7, 0.13);
-  width: 1fr;
-  height: 1fr;
+  border: 1px solid var(--line);
   padding: 0;
-}
-
-.node {
-  padding: 0;
+  cursor: pointer;
 }
 .visited-anim {
   animation: onvisit 0.5s;
@@ -33,26 +29,20 @@
 .visited {
   background-color: var(--visited);
 }
-.shortest-path-anim {
+.shortest-path-anim,
+.shortest-path {
   background-color: var(--visited);
   background-image: linear-gradient(var(--shortest), var(--shortest));
-  background-position: 50% 50%;
 }
 .wall {
-  background-image: linear-gradient(black, black) !important;
-  border: 0.1px solid black;
-}
-.shortest-path {
-  background-image: linear-gradient(var(--shortest), var(--shortest));
-  background-color: var(--visited);
+  background-image: linear-gradient(var(--wall), var(--wall)) !important;
+  border-color: var(--wall) !important;
 }
 .end-node {
-  background-image: linear-gradient(red, red) !important;
-  border: 0.1px solid red !important;
+  background-image: linear-gradient(var(--end), var(--end)) !important;
 }
 .start-node {
-  background-image: linear-gradient(green, green) !important;
-  border: 0.1px solid green !important;
+  background-image: linear-gradient(var(--start), var(--start)) !important;
 }
 @keyframes onvisit {
   0% {
@@ -62,32 +52,44 @@
     background-color: var(--visited);
   }
 }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legend span {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
 .app {
   display: flex;
 }
 .content {
   display: flex;
+  gap: 16px;
   width: 100%;
-  --margin-top: 7vh;
-  padding: 1vw 1vw 1vw 1vw;
+  min-width: 0;
+  padding: 16px;
 }
 .data {
   width: 40%;
-  height: auto;
 }
-
 .dataContent {
-  width: 100%;
   display: flex;
   flex-direction: column;
-}
-
-.shortestPathCard {
-  background-image: linear-gradient(
-    to bottom right,
-    var(--visited),
-    var(--transition)
-  );
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 @media only screen and (max-width: 1400px) {
@@ -96,33 +98,8 @@
   }
   .data {
     width: 100%;
-    height: 200px;
-    margin-top: 2vh;
   }
   .dataContent {
     flex-direction: row;
   }
-}
-
-*::-webkit-scrollbar-track {
-  background-color: #192038;
-}
-
-*::-webkit-scrollbar {
-  width: 0.3125rem;
-  background-color: #101426;
-}
-*::-webkit-scrollbar-thumb {
-  border-radius: 10px;
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-  background-color: #101426;
-}
-div::-webkit-scrollbar-track {
-  background-color: #192038;
-}
-
-div::-webkit-scrollbar {
-  width: 0.3125rem;
-  background-color: #101426;
 }

@@ -49,8 +49,7 @@ const targetIndex = (elapsed, duration, total) =>
 const GridContainer = withStyles({
   root: {
     width: "100%",
-    padding: "1vw",
-    marginRight: "1vw",
+    padding: 12,
   },
 })(Card);
 

@@ -8,7 +8,6 @@ import "../assets/css/App.css";
 import {
   createMuiTheme,
   ThemeProvider,
-  useTheme,
   makeStyles,
 } from "@material-ui/core/styles";
 import { useTrail, animated } from "react-spring";
@@ -16,33 +15,40 @@ import { useTrail, animated } from "react-spring";
 const darkTheme = createMuiTheme({
   palette: {
     type: "dark",
+    primary: { main: "#5b80c4", contrastText: "#070b14" },
+    text: { primary: "#d5dbe6", secondary: "#8b97ad" },
     background: {
-      default: "#151a35", //#151a35
-      paper: "#222b45", //#222b45
+      default: "#070b14",
+      paper: "#0b111e",
     },
-    divider: "#151a30",
+    divider: "rgba(255, 255, 255, 0.08)",
     action: {
-      hover: "#598bff66",
-      selected: "#3366ff4D",
-      active: "#274bdb",
+      hover: "rgba(255, 255, 255, 0.06)",
+      selected: "rgba(91, 128, 196, 0.22)",
     },
   },
+  shape: { borderRadius: 8 },
   overrides: {
+    MuiList: {
+      padding: { padding: 12 },
+    },
     MuiListItem: {
       root: {
-        fontSize: "1rem",
+        fontSize: "0.9375rem",
+        borderRadius: 8,
       },
     },
-    // MuiCssBaseline: {
-    //   "@global": {
-    //     body: {
-    //       backgroundImage: "linear-gradient(to right,red,r)"
-    //     }
-    //   }
-    // }
+    MuiCard: {
+      root: {
+        border: "1px solid rgba(255, 255, 255, 0.08)",
+        borderRadius: 12,
+        boxShadow: "none",
+      },
+    },
   },
   typography: {
-    fontFamily: "'Karla', sans-serif",
+    fontFamily: "'Geist', system-ui, sans-serif",
+    button: { textTransform: "none", fontSize: "0.9375rem" },
   },
 });
 
@@ -50,10 +56,18 @@ const useStyles = makeStyles((theme) => ({
   toolbar: theme.mixins.toolbar,
 }));
 
+const legend = [
+  ["Wall", "--wall"],
+  ["Open", "--open"],
+  ["Explored", "--visited"],
+  ["Path", "--shortest"],
+  ["Start", "--start"],
+  ["End", "--end"],
+];
+
 const App = () => {
   const gridRef = React.useRef();
   const classes = useStyles();
-  const theme = useTheme();
   const xs = window.matchMedia("(max-width: 576px)").matches;
   const sm = window.matchMedia("(min-width: 576px)").matches;
   const md = window.matchMedia("(min-width: 768px)").matches;
@@ -81,7 +95,6 @@ const App = () => {
   const trail = useTrail(4, {
     opacity: 1,
     width: "100%",
-    marginRight: theme.spacing(2),
     transform: "translateY(0px) ",
     from: { opacity: 0, transform: "translateY(100px) " },
   });
@@ -104,6 +117,14 @@ const App = () => {
         <div className="content">
           <animated.div style={trail[0]}>
             <Grid ref={gridRef} rows={getRow()} columns={getColumn()} />
+            <ul className="legend" aria-label="Grid colours">
+              {legend.map(([label, color]) => (
+                <li key={label}>
+                  <span style={{ backgroundColor: `var(${color})` }} />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </animated.div>
           <div className="data">
             <div className="dataContent">
