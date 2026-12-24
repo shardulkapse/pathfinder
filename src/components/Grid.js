@@ -17,12 +17,19 @@ let selectStart = false;
 let selectEnd = false;
 let selectWall = false;
 let selectRemoveWall = false;
+//Where a picked-up start/end node is currently shown, always an open cell.
+let held = null;
 //Pressing a cell acts at once. Releasing after the pointer has left that cell
 //finishes the action (drag); releasing without moving leaves it active until
 //the next press (two-click).
 let pressed = false;
 let dragged = false;
 let isAnimated = false;
+
+const isAt = (node, row, column) => node.row === row && node.column === column;
+
+//Every maze generator keeps cells with an odd row and column open.
+const toOdd = (n) => (n % 2 ? n : Math.max(1, n - 1));
 
 const startNodeClass = "start-node";
 const endNodeClass = "end-node";
@@ -115,7 +122,6 @@ class TGrid extends React.Component {
             isWall={this.state.grid[i][j].isWall}
             isShortestPath={this.state.grid[i][j].isShortestPath}
             onMouseDown={this.onNodeMouseDown}
-            onMouseUp={this.onNodeMouseUp}
             onMouseEnterAndLeave={this.onMouseEnterAndLeave}
             ref={this.nodeRefs[i][j]}
           />,
@@ -127,11 +133,11 @@ class TGrid extends React.Component {
   setGrid = async (grid = this.getInitGrid()) => {
     if (selectEnd) {
       selectEnd = false;
-      this.changeGridEndNode(endNode.row, endNode.column, grid);
+      this.changeGridEndNode(held.row, held.column, grid);
     }
     if (selectStart) {
       selectStart = false;
-      this.changeGridStartNode(startNode.row, startNode.column, grid);
+      this.changeGridStartNode(held.row, held.column, grid);
     }
     if (selectWall) {
       selectWall = false;
@@ -166,28 +172,20 @@ class TGrid extends React.Component {
     dragged = false;
     this.onMouseClick(row, column);
   };
-  onNodeMouseUp = (row, column) => {
-    if (!pressed) return;
-    pressed = false;
-    if (!dragged) return;
-    if (selectStart || selectEnd) this.onMouseClick(row, column);
-    this.endDrag();
-  };
-  //Cells clear `pressed` first, so this only acts on releases off the grid.
+  //On the window, so that a release outside the grid counts too.
   onWindowMouseUp = () => {
     if (!pressed) return;
     pressed = false;
-    this.endDrag();
+    if (dragged) this.endDrag();
   };
-  //Finishes a wall stroke, or puts back a start/end node that was not dropped
-  //on a valid cell.
+  //Finishes a wall stroke, or drops a start/end node where it is shown.
   endDrag = () => {
     if (selectStart) {
       selectStart = false;
-      this.changeGridStartNode(startNode.row, startNode.column);
+      this.changeGridStartNode(held.row, held.column);
     } else if (selectEnd) {
       selectEnd = false;
-      this.changeGridEndNode(endNode.row, endNode.column);
+      this.changeGridEndNode(held.row, held.column);
     } else if (selectWall || selectRemoveWall) {
       selectWall = false;
       selectRemoveWall = false;
@@ -196,32 +194,15 @@ class TGrid extends React.Component {
   };
   onMouseClick = async (row, column) => {
     if (this.props.anim) return;
-    if (selectStart) {
-      if (row !== endNode.row || column !== endNode.column) {
-        selectStart = false;
-        this.changeGridStartNode(row, column);
-      }
-    } else if (
-      row === startNode.row &&
-      column === startNode.column &&
-      !selectEnd
-    ) {
+    if (selectStart || selectEnd) {
+      this.moveHeld(row, column);
+      this.endDrag();
+    } else if (isAt(startNode, row, column)) {
       selectStart = true;
-      if (this.state.grid[row][column].isWall)
-        this.nodeRefs[row][column].current.classList.add(wallClass);
-    } else if (selectEnd) {
-      if (row !== startNode.row || column !== startNode.column) {
-        selectEnd = false;
-        this.changeGridEndNode(row, column);
-      }
-    } else if (
-      row === endNode.row &&
-      column === endNode.column &&
-      !selectStart
-    ) {
+      held = startNode;
+    } else if (isAt(endNode, row, column)) {
       selectEnd = true;
-      if (this.state.grid[row][column].isWall)
-        this.nodeRefs[row][column].current.classList.add(wallClass);
+      held = endNode;
     } else if (selectWall) {
       selectWall = false;
       await this.setGrid(this.state.grid);
@@ -242,19 +223,31 @@ class TGrid extends React.Component {
       if (isAnimated) this.visualizeRealTime(startNode, endNode);
     }
   };
+  //Walls and the other node are skipped: the held node stays on the last open
+  //cell the pointer was over.
+  moveHeld = (row, column) => {
+    const other = selectStart ? endNode : startNode;
+    if (
+      this.state.grid[row][column].isWall ||
+      isAt(other, row, column) ||
+      isAt(held, row, column)
+    )
+      return;
+    const nodeClass = selectStart ? startNodeClass : endNodeClass;
+    this.nodeRefs[held.row][held.column].current.classList.remove(nodeClass);
+    this.nodeRefs[row][column].current.classList.add(nodeClass);
+    held = { row, column };
+    if (isAnimated)
+      this.visualizeRealTime(
+        selectStart ? held : startNode,
+        selectStart ? endNode : held,
+      );
+  };
   onMouseEnterAndLeave = (row, column) => {
     if (pressed) dragged = true;
     //Just changing the class using refs.
-    if (selectStart) {
-      if (row !== endNode.row || column !== endNode.column) {
-        this.nodeRefs[row][column].current.classList.toggle(startNodeClass);
-        if (isAnimated) this.visualizeRealTime({ row, column }, endNode);
-      }
-    } else if (selectEnd) {
-      if (row !== startNode.row || column !== startNode.column) {
-        this.nodeRefs[row][column].current.classList.toggle(endNodeClass);
-        if (isAnimated) this.visualizeRealTime(startNode, { row, column });
-      }
+    if (selectStart || selectEnd) {
+      this.moveHeld(row, column);
     } else if (selectWall) {
       if (
         (row !== endNode.row || column !== endNode.column) &&
@@ -288,6 +281,9 @@ class TGrid extends React.Component {
     return refs;
   };
   changeGridStartNode = (row, column, grid = this.state.grid) => {
+    this.nodeRefs[startNode.row][startNode.column].current.classList.remove(
+      startNodeClass,
+    );
     grid[startNode.row][startNode.column].isStart = false;
     startNode = { row, column };
     grid[startNode.row][startNode.column].isStart = true;
@@ -295,6 +291,9 @@ class TGrid extends React.Component {
     this.setGrid(grid);
   };
   changeGridEndNode = (row, column, grid = this.state.grid) => {
+    this.nodeRefs[endNode.row][endNode.column].current.classList.remove(
+      endNodeClass,
+    );
     grid[endNode.row][endNode.column].isEnd = false;
     endNode = { row, column };
     grid[endNode.row][endNode.column].isEnd = true;
@@ -441,7 +440,22 @@ class TGrid extends React.Component {
     });
   };
 
+  //Moves the start and end, by at most a cell or so, to where the next maze is
+  //guaranteed to be open.
+  moveNodesOffWalls = () => {
+    this.endDrag();
+    const row = toOdd(startNode.row);
+    const column = toOdd(startNode.column);
+    this.changeGridStartNode(row, column);
+    const endRow = toOdd(endNode.row);
+    let endColumn = toOdd(endNode.column);
+    if (row === endRow && column === endColumn)
+      endColumn += endColumn > 1 ? -2 : 2;
+    this.changeGridEndNode(endRow, endColumn);
+  };
+
   visualizeMaze = async () => {
+    this.moveNodesOffWalls();
     await this.clearGrid();
     let grid = this.state.grid;
     if (!this.props.animMaze) {

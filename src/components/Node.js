@@ -6,7 +6,6 @@ class Node extends React.PureComponent {
       row,
       column,
       onMouseDown,
-      onMouseUp,
       onMouseEnterAndLeave,
       startNodeClass,
       endNodeClass,
@@ -28,7 +27,6 @@ class Node extends React.PureComponent {
         className={`node ${statusClass}`}
         ref={this.props.forwardRef}
         onMouseDown={event => onMouseDown(event, row, column)}
-        onMouseUp={() => onMouseUp(row, column)}
         onMouseEnter={() => onMouseEnterAndLeave(row, column)}
         onMouseLeave={() => onMouseEnterAndLeave(row, column)}
       ></td>

@@ -35,7 +35,7 @@ beforeEach(async () => {
   grid = React.createRef();
   ({ container } = render(
     <Provider store={store}>
-      <Grid ref={grid} rows={22} columns={30} />
+      <Grid ref={grid} rows={23} columns={31} />
     </Provider>
   ));
   await Promise.resolve();
@@ -60,16 +60,58 @@ it("still moves a node with two clicks", () => {
   expect(only("end-node") === target).toBe(true);
 });
 
-it("puts the node back when dropped on the other one or off the grid", () => {
-  const end = only("end-node");
-  drag(end, cell(7, 7), only("start-node"));
-  expect(only("end-node") === end).toBe(true);
+it("drops the node on the last open cell when released anywhere else", () => {
+  const start = only("start-node");
+  drag(only("end-node"), cell(7, 7), start);
+  expect(only("end-node") === cell(7, 7)).toBe(true);
+  expect(only("start-node") === start).toBe(true);
 
-  fireEvent.mouseDown(end);
-  move(end, cell(7, 7));
-  move(cell(7, 7), document.body);
+  fireEvent.mouseDown(cell(7, 7));
+  move(cell(7, 7), cell(7, 8));
+  move(cell(7, 8), document.body);
   fireEvent.mouseUp(document.body);
-  expect(only("end-node") === end).toBe(true);
+  expect(only("end-node") === cell(7, 8)).toBe(true);
+});
+
+it("never drops a node on a wall, by dragging or by clicking", () => {
+  drag(cell(12, 12), cell(12, 13));
+  drag(only("end-node"), cell(12, 11), cell(12, 12), cell(12, 13));
+  expect(only("end-node") === cell(12, 11)).toBe(true);
+
+  click(cell(12, 11));
+  move(cell(12, 11), cell(12, 12));
+  click(cell(12, 12));
+  expect(only("end-node") === cell(12, 11)).toBe(true);
+  expect(container.querySelectorAll(".wall").length).toBe(2);
+});
+
+it.each([0, 1, 2])("keeps both nodes off the walls of maze %i", async (maze) => {
+  store.dispatch({ type: "SELECT_MAZE", payload: maze });
+  store.dispatch({ type: "ANIMATE_MAZE", payload: false });
+  const overlaps = () =>
+    [only("start-node"), only("end-node")].some((node) => {
+      const { isWall } = grid.current.state.grid[node.parentNode.rowIndex][
+        node.cellIndex
+      ];
+      return isWall;
+    });
+  //even cells are walls, and both of these move to the same odd cell
+  drag(only("start-node"), cell(4, 4));
+  drag(only("end-node"), cell(4, 3));
+  await grid.current.visualizeMaze();
+  expect(container.querySelectorAll(".wall").length).toBeGreaterThan(0);
+  expect(overlaps()).toBe(false);
+
+  //a node still being held when the button is pressed
+  const start = only("start-node");
+  click(start);
+  const target = grid.current.state.grid
+    .flat()
+    .find((n) => !n.isWall && n.row > 5 && !(n.row % 2 && n.col % 2));
+  move(start, cell(target.row, target.col));
+  await grid.current.visualizeMaze();
+  expect(overlaps()).toBe(false);
+  await grid.current.clearGrid();
 });
 
 it("draws and erases walls, stopping on release", () => {
@@ -116,7 +158,7 @@ it("keeps the counts equal to the coloured cells, even mid-edit", async () => {
     click(node);
   });
   const { visited, open, shortest } = store.getState();
-  expect(open).toBe(22 * 30 - 2 - 5);
+  expect(open).toBe(23 * 31 - 2 - 5);
   expect(visited).toBe(open);
   expect(shortest).toBe(0);
   grid.current.clearGrid();

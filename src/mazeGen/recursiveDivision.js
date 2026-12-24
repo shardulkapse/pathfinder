@@ -62,8 +62,10 @@ const chooseOrientation = (width, height) => {
 const randEven = i => {
   return Math.floor(randomNumber(i, 2) / 2) * 2;
 };
+//Always below i: an odd i used to allow i itself, which put the gap outside the
+//grid and left a wall with no way through.
 const randOdd = i => {
-  return Math.floor(Math.random() * (i / 2)) * 2 + 1;
+  return Math.floor(Math.random() * Math.floor(i / 2)) * 2 + 1;
 };
 
 const randomNumber = (max, min) => {
