@@ -349,7 +349,7 @@ function NavBar(props) {
       </AppBar>
       <nav className={classes.drawer}>
         {/* The implementation can be swapped with js to avoid SEO duplication of links. */}
-        <Hidden smUp implementation="css">
+        <Hidden mdUp implementation="css">
           <SwipeableDrawer
             container={container}
             variant="temporary"
